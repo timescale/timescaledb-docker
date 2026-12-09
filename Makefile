@@ -10,9 +10,13 @@ ALPINE_VERSION=3.24
 TS_VERSION=main
 # Resolve TS_VERSION to a commit. BuildKit keys the clone layer on the build
 # args. A branch that moves must change the arg, or the cache serves stale
-# sources.
-TS_COMMIT=$(or $(shell git ls-remote https://github.com/timescale/timescaledb $(TS_VERSION) | head -n1 | cut -f1),$(TS_VERSION))
-PREV_TS_VERSION=$(shell wget --quiet -O - https://raw.githubusercontent.com/timescale/timescaledb/${TS_VERSION}/version.config | grep -P "(previous_version|update_from_version)" | sed -e 's!^[a-z_]\+_version = !!')
+# sources. A release version resolves only its tag, any other name only its
+# branch, and the build stops unless the ref matches exactly once. CI resolves
+# once per run and passes TS_COMMIT, so all platforms build the same commit.
+# Resolved on first use, then kept.
+TS_REF=$(TS_VERSION)
+TS_COMMIT=$(eval TS_COMMIT:=$$(or $$(shell ./scripts/resolve-ts-commit.sh '$$(TS_REF)'),$$(error Cannot resolve $$(TS_REF) to a commit)))$(TS_COMMIT)
+PREV_TS_VERSION=$(shell wget --quiet -O - https://raw.githubusercontent.com/timescale/timescaledb/$(TS_COMMIT)/version.config | grep -P "(previous_version|update_from_version)" | sed -e 's!^[a-z_]\+_version = !!')
 PREV_TS_IMAGE="timescale/timescaledb:$(PREV_TS_VERSION)-pg$(PG_VER_NUMBER)$(PREV_EXTRA)"
 # manifest inspect checks the registry without a pull. The builder pulls the image.
 PREV_IMAGE=$(shell if docker manifest inspect $(PREV_TS_IMAGE) >/dev/null 2>&1; then echo "$(PREV_TS_IMAGE)"; else echo "postgres:$(PG_VER_NUMBER)-alpine"; fi )
@@ -83,6 +87,7 @@ endif
 
 build-platform:
 	test -n "$(TS_VERSION)"  # TS_VERSION
+	echo "$(TS_COMMIT)" | grep -Eqx '[0-9a-f]{40}'  # TS_COMMIT
 	test -n "$(PREV_TS_VERSION)"  # PREV_TS_VERSION
 	test -n "$(PREV_IMAGE)"  # PREV_IMAGE
 	test -n "$(ALPINE_VERSION)"  # ALPINE_VERSION

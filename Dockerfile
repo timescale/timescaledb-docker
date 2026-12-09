@@ -46,9 +46,11 @@ RUN set -e \
 ARG ALPINE_VERSION
 FROM --platform=$BUILDPLATFORM alpine:${ALPINE_VERSION} AS timescaledb-src
 ARG TS_COMMIT
-RUN apk add --no-cache git \
+RUN set -e \
+    && echo "${TS_COMMIT}" | grep -Eqx '[0-9a-f]{40}' \
+    && apk add --no-cache git \
     && git clone https://github.com/timescale/timescaledb /build/timescaledb \
-    && cd /build/timescaledb && git checkout ${TS_COMMIT}
+    && cd /build/timescaledb && git checkout --detach "${TS_COMMIT}"
 
 ############################
 # Grab old versions from previous version
@@ -105,6 +107,9 @@ COPY --from=oldversions /usr/local/lib/postgresql/timescaledb-*.so /usr/local/li
 COPY --from=oldversions /usr/local/share/postgresql/extension/timescaledb--*.sql /usr/local/share/postgresql/extension/
 
 ARG TS_VERSION
+ARG TS_COMMIT
+LABEL com.timescale.timescaledb.version="${TS_VERSION}" \
+      com.timescale.timescaledb.commit="${TS_COMMIT}"
 # cmake reads the commit and the previous versions with git, so git stays.
 RUN --mount=type=bind,from=timescaledb-src,source=/build/timescaledb,target=/build/timescaledb,rw \
     set -ex \
