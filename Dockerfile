@@ -10,17 +10,25 @@ ARG ALPINE_VERSION
 # binary works on every target platform without QEMU.
 FROM --platform=$BUILDPLATFORM golang:1.27.4-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS tools
 
-ENV TOOLS_VERSION 0.8.1
-
 ARG TARGETOS
 ARG TARGETARCH
 ARG TARGETVARIANT
-# go install puts cross-compiled binaries under /go/bin/<os>_<arch>/, so collect them in /out.
-RUN apk update && apk add --no-cache git \
-    && export CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} \
-    && go install github.com/timescale/timescaledb-tune/cmd/timescaledb-tune@latest \
-    && go install github.com/timescale/timescaledb-parallel-copy/cmd/timescaledb-parallel-copy@latest \
-    && mkdir -p /out && find /go/bin -type f -exec mv {} /out/ \;
+ARG TIMESCALEDB_TUNE_COMMIT
+ARG TIMESCALEDB_PARALLEL_COPY_COMMIT
+# Build each tool from a pinned commit. -mod=readonly makes the build use the
+# dependencies recorded in that commit's go.sum.
+RUN set -e \
+    && echo "${TIMESCALEDB_TUNE_COMMIT}" | grep -Eqx '[0-9a-f]{40}' \
+    && echo "${TIMESCALEDB_PARALLEL_COPY_COMMIT}" | grep -Eqx '[0-9a-f]{40}' \
+    && apk add --no-cache git \
+    && git clone https://github.com/timescale/timescaledb-tune.git /src/timescaledb-tune \
+    && git -C /src/timescaledb-tune checkout --detach "${TIMESCALEDB_TUNE_COMMIT}" \
+    && git clone https://github.com/timescale/timescaledb-parallel-copy.git /src/timescaledb-parallel-copy \
+    && git -C /src/timescaledb-parallel-copy checkout --detach "${TIMESCALEDB_PARALLEL_COPY_COMMIT}" \
+    && export CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} GOARM=${TARGETVARIANT#v} GOFLAGS=-mod=readonly \
+    && mkdir -p /out \
+    && cd /src/timescaledb-tune && go build -o /out/ ./cmd/timescaledb-tune \
+    && cd /src/timescaledb-parallel-copy && go build -o /out/ ./cmd/timescaledb-parallel-copy
 
 ############################
 # Fetch the sources on the build host. git under QEMU fails intermittently
