@@ -72,17 +72,18 @@ RUN set -ex; \
 
 ARG PGVECTOR_VERSION
 ARG PG_VERSION
-ARG CLANG_VERSION
 ARG PG_MAJOR_VERSION
 RUN --mount=type=bind,from=pgvector-src,source=/build/pgvector,target=/build/pgvector,rw \
     set -ex; \
+    LLVM_VERSION="$(sed -n 's/^CLANG = clang-\([0-9]*\)$/\1/p' "$(dirname "$(pg_config --pgxs)")/../Makefile.global")"; \
+    test -n "$LLVM_VERSION"; \
     apk update; \
     apk add --no-cache --virtual .vector-deps \
         postgresql${PG_VERSION}-dev \
         build-base \
-        clang${CLANG_VERSION} \
-        llvm${CLANG_VERSION}-dev \
-        llvm${CLANG_VERSION}; \
+        clang${LLVM_VERSION} \
+        llvm${LLVM_VERSION}-dev \
+        llvm${LLVM_VERSION}; \
     cd /build/pgvector; \
     make -j"$(nproc)" OPTFLAGS=""; \
     make install; \

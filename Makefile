@@ -6,7 +6,6 @@ PG_VER=pg17
 PG_VER_NUMBER=$(shell echo $(PG_VER) | cut -c3-)
 PG_MAJOR_VERSION=$(shell echo $(PG_VER_NUMBER) | cut -d. -f1)
 ALPINE_VERSION=3.24
-CLANG_VERSION=21
 
 TS_VERSION=main
 # Resolve TS_VERSION to a commit. BuildKit keys the clone layer on the build
@@ -34,7 +33,6 @@ COMMON_BUILD_ARGS= --build-arg TS_VERSION=$(TS_VERSION) \
 		--build-arg PG_VERSION=$(PG_VER_NUMBER) \
 		--build-arg PG_MAJOR_VERSION=$(PG_MAJOR_VERSION) \
 		--build-arg ALPINE_VERSION=$(ALPINE_VERSION) \
-		--build-arg CLANG_VERSION=$(CLANG_VERSION) \
 		--build-arg PGVECTOR_VERSION=$(PGVECTOR_VERSION)
 
 default: image
