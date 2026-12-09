@@ -14,6 +14,9 @@ inputs:
   ts_version:
     description: TimescaleDB version, tag or branch to build
     required: true
+  ts_commit:
+    description: Full commit id of ts_version, resolved once for all platforms
+    required: true
   org:
     description: Docker Hub organization
     required: true
@@ -60,12 +63,25 @@ runs:
       shell: bash
       env:
         PLATFORM: ${{ inputs.platform }}
+        TS_COMMIT: ${{ inputs.ts_commit }}
+        TS_VERSION: ${{ inputs.ts_version }}
       run: |
+        # TS_VERSION becomes an image tag and make expands $(...) in it, so
+        # allow only image tag characters.
+        if [[ ! "$TS_VERSION" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; then
+          echo "::error::ts_version may contain only letters, digits, '_', '.' and '-'"
+          exit 1
+        fi
+        if [[ ! "$TS_COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "::error::ts_commit must be a full commit id"
+          exit 1
+        fi
         slug="${PLATFORM//\//-}"
         echo "slug=$slug" >> "$GITHUB_OUTPUT"
         DOCKER_CACHE_SCOPE="pg${{ inputs.pg }}${{ inputs.oss }}-$slug" \
         make build-platform${{ inputs.oss }} ORG="${{ inputs.org }}" PG_VER="pg${{ inputs.pg }}" \
-            TS_VERSION="${{ inputs.ts_version }}" PREV_EXTRA="${{ inputs.oss }}" PLATFORM="$PLATFORM"
+            TS_VERSION="$TS_VERSION" PREV_EXTRA="${{ inputs.oss }}" PLATFORM="$PLATFORM" \
+            TS_COMMIT="$TS_COMMIT"
 
     - name: Upload digest
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

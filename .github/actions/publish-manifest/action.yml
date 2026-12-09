@@ -47,7 +47,14 @@ runs:
       shell: bash
       env:
         TAG: ${{ inputs.tag }}
+        TS_VERSION: ${{ inputs.ts_version }}
       run: |
+        # TS_VERSION becomes an image tag and make expands $(...) in it, so
+        # allow only image tag characters.
+        if [[ ! "$TS_VERSION" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]*$ ]]; then
+          echo "::error::ts_version may contain only letters, digits, '_', '.' and '-'"
+          exit 1
+        fi
         if [ -n "$TAG" ]; then set -- TAG="$TAG"; fi
         make publish-manifest${{ inputs.oss }} ORG="${{ inputs.org }}" PG_VER="pg${{ inputs.pg }}" \
-            TS_VERSION="${{ inputs.ts_version }}" BETA="${{ inputs.beta }}" "$@"
+            TS_VERSION="$TS_VERSION" BETA="${{ inputs.beta }}" "$@"

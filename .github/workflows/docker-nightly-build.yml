@@ -19,8 +19,28 @@ env:
 
 jobs:
 
+  # Resolve TS_VERSION to a commit once, so every platform builds the same
+  # source. A release version resolves only its tag, a branch only its head.
+  resolve:
+    name: Resolve TimescaleDB commit
+    runs-on: runs-on/fleet=linux-2cpu/env=ue1
+    outputs:
+      commit: ${{ steps.resolve.outputs.commit }}
+    steps:
+      - uses: runs-on/action@4a3bfc79f21a9b97e972e2ba75a2b0b1e9688670 # v2.7.1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve commit
+        id: resolve
+        run: |
+          commit=$(./scripts/resolve-ts-commit.sh "$TS_VERSION")
+          echo "Building $TS_VERSION at $commit" >> "$GITHUB_STEP_SUMMARY"
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
   build:
     name: PG${{ matrix.pg }} ${{ matrix.platform }}
+    needs: [ resolve ]
     runs-on: ${{ matrix.runs_on }}
     strategy:
       fail-fast: false
@@ -42,6 +62,7 @@ jobs:
           pg: ${{ matrix.pg }}
           platform: ${{ matrix.platform }}
           ts_version: ${{ env.TS_VERSION }}
+          ts_commit: ${{ needs.resolve.outputs.commit }}
           org: ${{ env.ORG }}
           dockerhub_username: ${{ secrets.ORG_DOCKER_HUB_USERNAME }}
           dockerhub_token: ${{ secrets.ORG_DOCKER_HUB_ACCESS_TOKEN }}
