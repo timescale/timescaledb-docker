@@ -20,6 +20,20 @@
       "matchStrings": ["PGVECTOR_VERSION=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\\nPGVECTOR_COMMIT=(?<currentDigest>[0-9a-f]{40})"],
       "datasourceTemplate": "github-tags",
       "depNameTemplate": "pgvector/pgvector"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": ["TIMESCALEDB_TUNE_VERSION=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\\nTIMESCALEDB_TUNE_COMMIT=(?<currentDigest>[0-9a-f]{40})"],
+      "datasourceTemplate": "github-tags",
+      "depNameTemplate": "timescale/timescaledb-tune"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": ["TIMESCALEDB_PARALLEL_COPY_VERSION=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\\nTIMESCALEDB_PARALLEL_COPY_COMMIT=(?<currentDigest>[0-9a-f]{40})"],
+      "datasourceTemplate": "github-tags",
+      "depNameTemplate": "timescale/timescaledb-parallel-copy"
     }
   ]
 }
