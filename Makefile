@@ -25,7 +25,9 @@ TAG_LATEST=$(ORG)/$(NAME):latest-$(PG_VER)
 TAG=-t $(TAG_VERSION) $(if $(BETA),,-t $(TAG_LATEST))
 TAG_OSS=-t $(TAG_VERSION)-oss $(if $(BETA),,-t $(TAG_LATEST)-oss)
 
+# Renovate updates both lines together, so keep them adjacent.
 PGVECTOR_VERSION=v0.8.7
+PGVECTOR_COMMIT=f37c13f68b57d2c3472b2214fbcff699d6d34876
 
 COMMON_BUILD_ARGS= --build-arg TS_VERSION=$(TS_VERSION) \
 		--build-arg TS_COMMIT=$(TS_COMMIT) \
@@ -33,7 +35,7 @@ COMMON_BUILD_ARGS= --build-arg TS_VERSION=$(TS_VERSION) \
 		--build-arg PG_VERSION=$(PG_VER_NUMBER) \
 		--build-arg PG_MAJOR_VERSION=$(PG_MAJOR_VERSION) \
 		--build-arg ALPINE_VERSION=$(ALPINE_VERSION) \
-		--build-arg PGVECTOR_VERSION=$(PGVECTOR_VERSION)
+		--build-arg PGVECTOR_COMMIT=$(PGVECTOR_COMMIT)
 
 default: image
 

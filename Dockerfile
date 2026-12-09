@@ -28,9 +28,12 @@ RUN apk update && apk add --no-cache git \
 ############################
 ARG ALPINE_VERSION
 FROM --platform=$BUILDPLATFORM alpine:${ALPINE_VERSION} AS pgvector-src
-ARG PGVECTOR_VERSION
-RUN apk add --no-cache git \
-    && git clone --branch ${PGVECTOR_VERSION} https://github.com/pgvector/pgvector.git /build/pgvector
+ARG PGVECTOR_COMMIT
+RUN set -e \
+    && echo "${PGVECTOR_COMMIT}" | grep -Eqx '[0-9a-f]{40}' \
+    && apk add --no-cache git \
+    && git clone https://github.com/pgvector/pgvector.git /build/pgvector \
+    && cd /build/pgvector && git checkout --detach "${PGVECTOR_COMMIT}"
 
 ARG ALPINE_VERSION
 FROM --platform=$BUILDPLATFORM alpine:${ALPINE_VERSION} AS timescaledb-src
@@ -70,7 +73,6 @@ RUN set -ex; \
         apk add --no-cache postgresql${PG_VERSION}-plpython3; \
     fi
 
-ARG PGVECTOR_VERSION
 ARG PG_VERSION
 ARG PG_MAJOR_VERSION
 RUN --mount=type=bind,from=pgvector-src,source=/build/pgvector,target=/build/pgvector,rw \
