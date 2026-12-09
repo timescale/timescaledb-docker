@@ -46,10 +46,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ORG: ${{ github.event.inputs.registry == 'prod' && 'timescale' || 'timescaledev' }}
+  # The inputs context holds the inputs of both workflow_dispatch and
+  # workflow_call. github.event.inputs is empty under workflow_call.
+  ORG: ${{ inputs.registry == 'prod' && 'timescale' || 'timescaledev' }}
   # Beta releases are not tagged as latest. An empty BETA adds the latest tag.
-  BETA: ${{ github.event.inputs.tag_latest != 'true' && '1' || '' }}
-  TS_VERSION: ${{ github.event.inputs.version || '2.26.0' }}
+  BETA: ${{ !inputs.tag_latest && '1' || '' }}
+  TS_VERSION: ${{ inputs.version || '2.26.0' }}
 
 jobs:
 
