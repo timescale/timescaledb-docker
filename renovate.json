@@ -17,8 +17,8 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^Makefile$/"],
-      "matchStrings": ["PGVECTOR_VERSION=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)"],
-      "datasourceTemplate": "github-releases",
+      "matchStrings": ["PGVECTOR_VERSION=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\\nPGVECTOR_COMMIT=(?<currentDigest>[0-9a-f]{40})"],
+      "datasourceTemplate": "github-tags",
       "depNameTemplate": "pgvector/pgvector"
     }
   ]
