@@ -8,18 +8,15 @@ PG_MAJOR_VERSION=$(shell echo $(PG_VER_NUMBER) | cut -d. -f1)
 ALPINE_VERSION=3.24
 
 TS_VERSION=main
-# Resolve TS_VERSION to a commit. BuildKit keys the clone layer on the build
-# args. A branch that moves must change the arg, or the cache serves stale
-# sources. A release version resolves only its tag, any other name only its
-# branch, and the build stops unless the ref matches exactly once. CI resolves
-# once per run and passes TS_COMMIT, so all platforms build the same commit.
-# Resolved on first use, then kept.
-TS_REF=$(TS_VERSION)
-TS_COMMIT=$(eval TS_COMMIT:=$$(or $$(shell ./scripts/resolve-ts-commit.sh '$$(TS_REF)'),$$(error Cannot resolve $$(TS_REF) to a commit)))$(TS_COMMIT)
-PREV_TS_VERSION=$(shell wget --quiet -O - https://raw.githubusercontent.com/timescale/timescaledb/$(TS_COMMIT)/version.config | grep -P "(previous_version|update_from_version)" | sed -e 's!^[a-z_]\+_version = !!')
-PREV_TS_IMAGE="timescale/timescaledb:$(PREV_TS_VERSION)-pg$(PG_VER_NUMBER)$(PREV_EXTRA)"
+# The commit to build. BuildKit keys the clone layer on the build args, so a
+# moving branch must change the arg or the cache serves stale sources. CI
+# resolves once per run and passes TS_COMMIT, so all platforms build the
+# same commit. See scripts/resolve-ts-commit.sh for the matching rules.
+TS_COMMIT=$(or $(shell ./scripts/resolve-ts-commit.sh '$(TS_VERSION)'),$(error Cannot resolve $(TS_VERSION) to a commit))
+PREV_TS_VERSION=$(or $(shell wget -qO- https://raw.githubusercontent.com/timescale/timescaledb/$(TS_COMMIT)/version.config | sed -nE 's/^(previous_version|update_from_version) *= *//p'),$(error Cannot read the previous version from version.config))
+PREV_TS_IMAGE=timescale/timescaledb:$(PREV_TS_VERSION)-pg$(PG_VER_NUMBER)$(PREV_EXTRA)
 # manifest inspect checks the registry without a pull. The builder pulls the image.
-PREV_IMAGE=$(shell if docker manifest inspect $(PREV_TS_IMAGE) >/dev/null 2>&1; then echo "$(PREV_TS_IMAGE)"; else echo "postgres:$(PG_VER_NUMBER)-alpine"; fi )
+PREV_IMAGE=$(shell if docker manifest inspect '$(PREV_TS_IMAGE)' >/dev/null 2>&1; then echo '$(PREV_TS_IMAGE)'; else echo 'postgres:$(PG_VER_NUMBER)-alpine'; fi)
 # Beta releases should not be tagged as latest, so BETA is used to track.
 BETA=1
 PLATFORM=linux/386,linux/amd64,linux/arm/v6,linux/arm/v7,linux/arm64
@@ -38,8 +35,8 @@ TIMESCALEDB_PARALLEL_COPY_VERSION=v0.14.1
 TIMESCALEDB_PARALLEL_COPY_COMMIT=2ea6d92131f94967df08d5e70c1c766719eb0287
 
 COMMON_BUILD_ARGS= --build-arg TS_VERSION=$(TS_VERSION) \
-		--build-arg TS_COMMIT=$(TS_COMMIT) \
-		--build-arg PREV_IMAGE=$(PREV_IMAGE) \
+		--build-arg TS_COMMIT='$(TS_COMMIT)' \
+		--build-arg PREV_IMAGE='$(PREV_IMAGE)' \
 		--build-arg PG_VERSION=$(PG_VER_NUMBER) \
 		--build-arg PG_MAJOR_VERSION=$(PG_MAJOR_VERSION) \
 		--build-arg ALPINE_VERSION=$(ALPINE_VERSION) \
@@ -86,11 +83,6 @@ ifneq ($(DOCKER_CACHE_SCOPE),)
 endif
 
 build-platform:
-	test -n "$(TS_VERSION)"  # TS_VERSION
-	echo "$(TS_COMMIT)" | grep -Eqx '[0-9a-f]{40}'  # TS_COMMIT
-	test -n "$(PREV_TS_VERSION)"  # PREV_TS_VERSION
-	test -n "$(PREV_IMAGE)"  # PREV_IMAGE
-	test -n "$(ALPINE_VERSION)"  # ALPINE_VERSION
 	mkdir -p $(DIGESTS_DIR)
 	docker buildx build --platform $(PLATFORM) $(COMMON_BUILD_ARGS) $(OSS_BUILD_ARGS) $(DOCKER_CACHE) \
 		--output type=image,name=$(ORG)/$(NAME),push-by-digest=true,name-canonical=true,push=true \
