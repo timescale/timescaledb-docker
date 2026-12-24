@@ -13,7 +13,9 @@ TS_VERSION=main
 # resolves once per run and passes TS_COMMIT, so all platforms build the
 # same commit. See scripts/resolve-ts-commit.sh for the matching rules.
 TS_COMMIT=$(or $(shell ./scripts/resolve-ts-commit.sh '$(TS_VERSION)'),$(error Cannot resolve $(TS_VERSION) to a commit))
-PREV_TS_VERSION=$(or $(shell wget -qO- https://raw.githubusercontent.com/timescale/timescaledb/$(TS_COMMIT)/version.config | sed -nE 's/^(previous_version|update_from_version) *= *//p'),$(error Cannot read the previous version from version.config))
+# version.config comes from the ref being built, so grep lets only a plain
+# release version through.
+PREV_TS_VERSION=$(or $(shell wget -qO- https://raw.githubusercontent.com/timescale/timescaledb/$(TS_COMMIT)/version.config | sed -nE 's/^(previous_version|update_from_version) *= *//p' | grep -Ex '[0-9]+\.[0-9]+\.[0-9]+'),$(error Cannot read a valid previous version from version.config))
 PREV_TS_IMAGE=timescale/timescaledb:$(PREV_TS_VERSION)-pg$(PG_VER_NUMBER)$(PREV_EXTRA)
 # manifest inspect checks the registry without a pull. The builder pulls the image.
 PREV_IMAGE=$(shell if docker manifest inspect '$(PREV_TS_IMAGE)' >/dev/null 2>&1; then echo '$(PREV_TS_IMAGE)'; else echo 'postgres:$(PG_VER_NUMBER)-alpine'; fi)
