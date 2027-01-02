@@ -34,6 +34,20 @@
       "matchStrings": ["TIMESCALEDB_PARALLEL_COPY_VERSION=(?<currentValue>v?\\d+\\.\\d+\\.\\d+)\\nTIMESCALEDB_PARALLEL_COPY_COMMIT=(?<currentDigest>[0-9a-f]{40})"],
       "datasourceTemplate": "github-tags",
       "depNameTemplate": "timescale/timescaledb-parallel-copy"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/build-platform/action\\.yml$/"],
+      "matchStrings": ["image: docker\\.io/(?<depName>tonistiigi/binfmt):(?<currentValue>qemu-v\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[0-9a-f]{64})"],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^qemu-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/actions/build-platform/action\\.yml$/"],
+      "matchStrings": ["image=docker\\.io/(?<depName>moby/buildkit):(?<currentValue>v\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[0-9a-f]{64})"],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     }
   ]
 }
