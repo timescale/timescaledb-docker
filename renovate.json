@@ -10,10 +10,23 @@
       "groupName": "maintenance",
       "schedule": ["every month"],
       "minimumReleaseAge": "7 days"
+    },
+    {
+      "description": "The base image tags are changed by hand. Renovate only updates their digests.",
+      "matchFileNames": ["Makefile"],
+      "matchDatasources": ["docker"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "enabled": false
     }
   ],
   "pinDigests": true,
   "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": ["POSTGRES_\\d+_IMAGE=(?<depName>postgres):(?<currentValue>[0-9a-z.-]+)@(?<currentDigest>sha256:[0-9a-f]{64})"],
+      "datasourceTemplate": "docker"
+    },
     {
       "customType": "regex",
       "managerFilePatterns": ["/^Makefile$/"],

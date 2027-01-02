@@ -2,6 +2,8 @@ ARG PG_VERSION
 ARG PREV_IMAGE
 ARG TS_VERSION
 ARG ALPINE_VERSION
+# The base image. The Makefile passes it pinned by digest.
+ARG POSTGRES_IMAGE
 ############################
 # Build tools binaries in separate image
 ############################
@@ -34,8 +36,7 @@ RUN set -e \
 # Fetch the sources on the build host. git under QEMU fails intermittently
 # with "cannot pread pack file: Bad address".
 ############################
-ARG ALPINE_VERSION
-FROM --platform=$BUILDPLATFORM alpine:${ALPINE_VERSION} AS pgvector-src
+FROM --platform=$BUILDPLATFORM ${POSTGRES_IMAGE} AS pgvector-src
 ARG PGVECTOR_COMMIT
 RUN set -e \
     && echo "${PGVECTOR_COMMIT}" | grep -Eqx '[0-9a-f]{40}' \
@@ -43,8 +44,7 @@ RUN set -e \
     && git clone https://github.com/pgvector/pgvector.git /build/pgvector \
     && cd /build/pgvector && git checkout --detach "${PGVECTOR_COMMIT}"
 
-ARG ALPINE_VERSION
-FROM --platform=$BUILDPLATFORM alpine:${ALPINE_VERSION} AS timescaledb-src
+FROM --platform=$BUILDPLATFORM ${POSTGRES_IMAGE} AS timescaledb-src
 ARG TS_COMMIT
 RUN set -e \
     && echo "${TS_COMMIT}" | grep -Eqx '[0-9a-f]{40}' \
@@ -55,8 +55,6 @@ RUN set -e \
 ############################
 # Grab old versions from previous version
 ############################
-ARG PG_VERSION
-ARG PREV_IMAGE=postgres:${PG_VERSION}-alpine
 FROM ${PREV_IMAGE} AS oldversions
 
 # Remove mock files
@@ -65,9 +63,7 @@ RUN rm -f $(pg_config --sharedir)/extension/timescaledb*mock*.sql
 ############################
 # Now build image and copy in tools
 ############################
-ARG PG_VERSION
-ARG ALPINE_VERSION
-FROM postgres:${PG_VERSION}-alpine${ALPINE_VERSION}
+FROM ${POSTGRES_IMAGE}
 ARG OSS_ONLY
 
 LABEL maintainer="Timescale https://www.timescale.com"
